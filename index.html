@@ -78,7 +78,8 @@
   <p><span class="nb">PEAR-Go</span> makes more rollouts useful, makes each rollout shorter, and keeps the context short at inference.</p>
 
   <h3 id="atomic">Atomic-Task Training<a class="hash" href="#atomic" aria-label="Link to this part">#</a></h3>
-  <p>The base model solves only about 2% of full tasks, so in most groups every rollout fails. We cut each demonstration into atomic tasks at the moments when the gripper closes or opens, and give each one its own instruction and success check. The demonstrations supply start states, never actions to imitate, so the model can practice placing before it has learned to grasp. At the first step, 40% of the groups are now useful, up from 12%.</p>
+  <p>The base model solves only about 2% of full tasks, so in most groups every rollout fails. We cut each demonstration into atomic tasks at the moments when the gripper closes or opens, and give each one its own instruction and success check.</p>
+  <p>Each task then starts from several states along the demonstrated trajectory. Grasping starts at the beginning or halfway through the reach, and placing starts when the object has just been grasped, has been lifted, or is halfway through the carry. The simulator restores these states directly, so the model can practice placing before it has learned to grasp. It never imitates the demonstrated actions. At the first step, 40% of the groups are now useful, up from 12%.</p>
   <figure>
   <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig1-atomic-tasks.webp" width="2927" height="1314" alt="One demonstration, put the soup in the basket, is cut into a grasp and a place task with five start states. Bars compare the cost with PEAR." loading="lazy"></button></div>
   <figcaption>One demonstration becomes two atomic tasks, with start states (1–5) along each of them. Top right: the training cost, and the generated tokens per LIBERO episode.</figcaption>
