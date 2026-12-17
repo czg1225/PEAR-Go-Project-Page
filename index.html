@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PEAR-Go: Learning to Use Robots Efficiently</title>
+<meta name="description" content="PEAR-Go trains robot-use agents with over 80% less training cost and 78% fewer generated tokens than PEAR, at higher success on LIBERO.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PEAR-Go: Learning to Use Robots Efficiently">
+<meta property="og:description" content="Over 80% lower training cost and 78% fewer generated tokens than PEAR, at higher success on LIBERO.">
+<meta property="og:url" content="https://czg1225.github.io/PEAR-Go-Project-Page/">
+<meta property="og:image" content="https://czg1225.github.io/PEAR-Go-Project-Page/assets/poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <a class="logo" href="#top"><img src="assets/logo-light.svg" alt="PEAR-Go" width="520" height="112"></a>
+  <nav aria-label="Contents">
+    <a href="#top">Overview</a>
+    <a href="#turn">Control</a>
+    <a href="#method">Method</a>
+    <div><a href="#atomic">Atomic-Task Training</a><a href="#tar">Thinking Allowance Reward</a><a href="#acd">Context Dropping</a></div>
+    <a href="#results">Results</a>
+    <div><a href="#libero">LIBERO</a><a href="#unseen">Unseen changes</a><a href="#robolab">RoboLab</a><a href="#training">Training</a><a href="#reward">Reward</a><a href="#latency">Latency</a><a href="#context">Context</a></div>
+    <a href="#start">Get started</a>
+    <a href="#cite">Citation</a>
+  </nav>
+</aside>
+
+<main>
+<header id="top">
+  <h1><span class="nb">PEAR-Go:</span> Learning to Use Robots Efficiently</h1>
+  <p class="authors"><a href="https://czg1225.github.io/chenzigeng99/">Zigeng Chen</a><sup>*</sup>, <a href="https://github.com/Yuanshi9815">Zhenxiong Tan</a><sup>*</sup>, <a href="https://scholar.google.com/citations?user=UHP95egAAAAJ&amp;hl=en">Ruonan Yu</a><sup>*</sup>, <a href="https://sites.google.com/site/sitexinchaowang/">Xinchao Wang</a><sup>†</sup></p>
+  <p class="aff"><span class="nu">National University of Singapore</span> <span><sup>*</sup>Equal contribution</span> <span><sup>†</sup>Corresponding author</span></p>
+  <div class="links">
+    <!-- arXiv: once the paper is online, replace this span with <a href="https://arxiv.org/abs/...">…Paper</a> -->
+    <span class="soon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8h5M5.5 11h5"/></svg>Paper <small>arXiv, soon</small></span>
+    <a href="https://github.com/czg1225/PEAR-Go"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.2 3 6.8 13"/></svg>Code</a>
+    <a href="https://huggingface.co/Zigeng/PEAR-Go-27B-LIBERO"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8zM2 4.8l6 3.3 6-3.3M8 8.1v6.4"/></svg>Model</a>
+    <a href="https://huggingface.co/datasets/Zigeng/LIBERO-Atomic"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>Dataset</a>
+  </div>
+  <div class="film"><canvas width="48" height="27" aria-hidden="true"></canvas><video id="film" src="assets/pear-go.mp4" poster="assets/poster.jpg" width="1920" height="1080" controls muted loop playsinline preload="metadata" aria-label="A 30-second overview of PEAR-Go"></video></div>
+  <dl class="stats">
+    <div><dt>lower training cost</dt><dd class="big">&gt;80%</dd><dd class="row" style="--v:1.000"><span>PEAR</span><span>33k H100-hours</span></dd><dd class="row us" style="--v:0.200"><span>PEAR-Go</span><span>3k B200-hours</span></dd></div>
+    <div><dt>fewer generated tokens</dt><dd class="big">78%</dd><dd class="row" style="--v:1.000"><span>PEAR</span><span>58.8k<small> per episode</small></span></dd><dd class="row us" style="--v:0.221"><span>PEAR-Go</span><span>13.0k<small> per episode</small></span></dd></div>
+    <div><dt>faster to act</dt><dd class="big">6–11×</dd><dd class="row" style="--v:1.000"><span>PEAR</span><span>37.6 s<small> per action</small></span></dd><dd class="row us" style="--v:0.168"><span>PEAR-Go</span><span>6.3 s<small> per action</small></span></dd></div>
+    <div><dt>success on LIBERO</dt><dd class="big">76.5%</dd><dd class="row" style="--v:0.734"><span>PEAR</span><span>73.4%</span></dd><dd class="row us" style="--v:0.765"><span>PEAR-Go</span><span>76.5%</span></dd></div>
+  </dl>
+  <p class="lead">A reasoning model can control a robot arm directly, but it is costly to train and slow to act. <span class="nb">PEAR-Go</span> makes it cheaper to train, faster to act, and more successful than PEAR, the method it builds on.</p>
+  <h2>Abstract</h2>
+  <p>Robot-use agents (RUAs) control robots with general-purpose reasoning models. Reinforcement learning with a binary success reward trains them well but at a high cost. We trace this cost to two limitations of the binary reward. It cannot separate failures that nearly succeed from those that make no progress. Nor can it separate successes with brief reasoning from those with long reasoning.</p>
+  <p>To address both limitations, we propose <strong><span class="nb">PEAR-Go</span></strong>, an efficient post-training method that improves RUA capabilities while substantially reducing training costs. Specifically, <strong>Atomic-Task Training</strong> addresses the first limitation by splitting demonstrations into short and verifiable tasks. The <strong>Thinking Allowance Reward</strong> addresses the second by discounting a success only for thinking beyond a per-turn allowance. At inference, we propose <strong><span class="nb">Action-aware</span> Context Dropping</strong> to keep the context short by removing the reasoning and images of finished subtasks.</p>
+  <p>On LIBERO, <span class="nb">PEAR-Go</span> reduces training costs by over 80% and inference token costs by 78%, while improving success rates from 73.4% to 76.5%. On the zero-shot RoboLab benchmark, it reduces inference token costs by 80% while improving success rates from 20.4% to 26.8%.</p>
+</header>
+
+<section id="turn">
+  <h2>How the model controls the robot<a class="hash" href="#turn" aria-label="Link to this part">#</a></h2>
+  <p>The model has no action head. At every turn it receives the state of the arm and two images, from a fixed camera and from the wrist. It reasons in text and writes down the next motion. This is a real turn from <span class="nb">LIBERO-Object</span>, just before the arm lowers an object into a basket.</p>
+  <figure class="tab turn">
+    <div class="scroll"><table>
+      <thead><tr><th></th><th>x</th><th>y</th><th>z</th><th>roll</th><th>pitch</th><th>yaw</th><th>gripper</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">State</th><td>60.9 cm</td><td>21.7 cm</td><td>20.7 cm</td><td>3.14 rad</td><td>0.05 rad</td><td>0.01 rad</td><td>6.3 cm</td></tr>
+        <tr><th scope="row">Reasoning</th><td colspan="7"><blockquote>Wrist image: basket is basically centered, maybe slightly below center. Center of basket opening ~ (240, 250) -- essentially dead center (maybe a hair down/right). z=20.7 cm ~ basket rim height. Good: continue lowering into the basket. Lower another ~10 cm (z-&gt;10.7), tiny alignment: center is fine. Lower z by 10.</blockquote></td></tr>
+        <tr class="ours"><th scope="row">Action</th><td>0.0</td><td><b>+0.5 cm</b></td><td><b>−10.0 cm</b></td><td>0.0</td><td>0.0</td><td>0.0</td><td>0.0</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption>The action is a change relative to the state. A controller moves the arm until it rests at the target or is blocked, and the next turn begins. <button type="button" class="again">Replay</button></figcaption>
+  </figure>
+</section>
+
+<section id="method">
+  <h2>Method<a class="hash" href="#method" aria-label="Link to this part">#</a></h2>
+  <p>PEAR trains the model with a binary success reward, and much of that training is wasted. The model tries each task in groups of eight rollouts, and learns only from groups in which some succeed and others fail. At PEAR’s first training step, 88% of the groups show no such contrast and are discarded. The rollouts are also long, with 36k&nbsp;tokens on average, 97% of them reasoning.</p>
+  <p><span class="nb">PEAR-Go</span> makes more rollouts useful, makes each rollout shorter, and keeps the context short at inference.</p>
+
+  <h3 id="atomic">Atomic-Task Training<a class="hash" href="#atomic" aria-label="Link to this part">#</a></h3>
+  <p>The base model solves only about 2% of full tasks, so in most groups every rollout fails. We cut each demonstration into atomic tasks at the moments when the gripper closes or opens, and give each one its own instruction and success check. The demonstrations supply start states, never actions to imitate, so the model can practice placing before it has learned to grasp. At the first step, 40% of the groups are now useful, up from 12%.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig1-atomic-tasks.webp" width="2927" height="1314" alt="One demonstration, put the soup in the basket, is cut into a grasp and a place task with five start states. Bars compare the cost with PEAR." loading="lazy"></button></div>
+  <figcaption>One demonstration becomes two atomic tasks, with start states (1–5) along each of them. Top right: the training cost, and the generated tokens per LIBERO episode.</figcaption>
+</figure>
+
+  <h3 id="tar">Thinking Allowance Reward<a class="hash" href="#tar" aria-label="Link to this part">#</a></h3>
+  <p>A binary reward pays the same for a brief success and for a long one, so the reasoning keeps growing. The Thinking Allowance Reward (TAR) gives each turn an allowance: 3.5k&nbsp;tokens for the first turn, where the model plans, and 1k for each later turn. Only reasoning beyond the allowance lowers the reward, and any success still earns more than a failure. A brief extra turn costs nothing, so the model can afford to retry a missed grasp.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig3-tar.webp" width="2933" height="963" alt="Three panels: the distribution of thinking tokens per turn with the allowances, the excess of each turn in one attempt, and the reward as a function of the excess." loading="lazy"></button></div>
+  <figcaption>(a) The allowance is the median number of thinking tokens per turn in the base model’s successful rollouts. (b) Only the part beyond it counts as excess. (c) The reward falls as the total excess <em>E</em> grows. The images and actions are real. The lengths in (b) and the group in (c) are illustrative.</figcaption>
+</figure>
+
+  <h3 id="acd">Action-aware Context Dropping<a class="hash" href="#acd" aria-label="Link to this part">#</a></h3>
+  <p>During an episode, the context fills up with old reasoning and old images. When the gripper closes or opens, a subtask has ended, and most of that history is no longer needed. <span class="nb">Action-aware</span> Context Dropping (ACD) then removes the reasoning and images of earlier turns. It keeps the first turn, which holds the plan, every turn since the last gripper action, and all past actions and states. It works on a trained model, without retraining.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig5-acd.webp" width="2874" height="1034" alt="An episode with four subtasks. At each gripper action the context shrinks, ending at 12.8k tokens instead of 27.9k." loading="lazy"></button></div>
+  <figcaption>A real episode with four subtasks. The context shrinks at each gripper action and ends at 12.8k&nbsp;tokens instead of 27.9k. The pictures are schematic, and the original lengths are reconstructed.</figcaption>
+</figure>
+</section>
+
+<section id="results">
+  <h2>Results<a class="hash" href="#results" aria-label="Link to this part">#</a></h2>
+  <p><span class="nb">PEAR-Go</span> succeeds more often than PEAR on all four benchmarks, with about 80% fewer tokens. Both models start from <span class="nb">Qwen3.8-27B</span> and are trained only on LIBERO. We ran PEAR, <span class="nb">PEAR-Go</span> and the base model ourselves, on the same episodes and with the same settings.</p>
+
+  <h3 id="libero">Higher success on LIBERO and its variants<a class="hash" href="#libero" aria-label="Link to this part">#</a></h3>
+  <p><span class="nb">PEAR-Go</span> leads by 3.1&nbsp;points on LIBERO, 1.5 on <span class="nb">LIBERO-PRO</span>, and 4.1 on <span class="nb">LIBERO-Plus</span>. The gain comes mainly from the Goal suite, where it is 10 to 18&nbsp;points better. On Spatial, PEAR is still about 5&nbsp;points better.</p>
+  <figure class="tab main"><div class="scroll"><table><thead><tr><th rowspan="2">Benchmark</th><th rowspan="2">Model</th><th colspan="5" class="g">Success (%)</th><th rowspan="2" class="n">Tokens generated<br>per episode</th><th rowspan="2" class="n">Context tokens<br>per turn</th></tr><tr><th class="n">Spatial</th><th class="n">Object</th><th class="n">Goal</th><th class="n">Long</th><th class="n">Average</th></tr></thead><tbody><tr><th rowspan="3" scope="rowgroup">LIBERO<small>2,000 episodes</small></th><td>Qwen3.8-27B</td><td class="n">0.8</td><td class="n">1.2</td><td class="n">2.4</td><td class="n">0.8</td><td class="n">1.3</td><td class="n">42.1k</td><td class="n">37.7k</td></tr><tr><td>PEAR</td><td class="n"><b>85.6</b></td><td class="n">97.2</td><td class="n">57.4</td><td class="n"><b>53.4</b></td><td class="n">73.4</td><td class="n">58.8k</td><td class="n">44.9k</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">80.0</td><td class="n"><b>98.2</b></td><td class="n"><b>75.8</b></td><td class="n">52.0</td><td class="n"><b>76.5</b></td><td class="n"><b>13.0k</b> <i>−78%</i></td><td class="n"><b>18.5k</b> <i>−59%</i></td></tr></tbody><tbody><tr><th rowspan="3" scope="rowgroup">LIBERO-PRO<small>8,000 episodes</small></th><td>Qwen3.8-27B</td><td class="n">0.4</td><td class="n">2.1</td><td class="n">3.4</td><td class="n">0.3</td><td class="n">1.6</td><td class="n">41.2k</td><td class="n">36.3k</td></tr><tr><td>PEAR</td><td class="n"><b>77.5</b></td><td class="n">82.7</td><td class="n">46.9</td><td class="n">40.1</td><td class="n">61.8</td><td class="n">72.0k</td><td class="n">51.9k</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">72.7</td><td class="n"><b>83.0</b></td><td class="n"><b>57.3</b></td><td class="n"><b>40.2</b></td><td class="n"><b>63.3</b></td><td class="n"><b>14.4k</b> <i>−80%</i></td><td class="n"><b>19.9k</b> <i>−62%</i></td></tr></tbody><tbody><tr><th rowspan="3" scope="rowgroup">LIBERO-Plus<small>10,030 episodes</small></th><td>Qwen3.8-27B</td><td class="n">0.3</td><td class="n">1.4</td><td class="n">3.3</td><td class="n">0.6</td><td class="n">1.4</td><td class="n">42.1k</td><td class="n">37.5k</td></tr><tr><td>PEAR</td><td class="n"><b>76.7</b></td><td class="n">81.0</td><td class="n">45.6</td><td class="n">40.8</td><td class="n">60.7</td><td class="n">77.6k</td><td class="n">53.0k</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">71.3</td><td class="n"><b>83.4</b></td><td class="n"><b>61.5</b></td><td class="n"><b>43.4</b></td><td class="n"><b>64.8</b></td><td class="n"><b>14.2k</b> <i>−82%</i></td><td class="n"><b>19.7k</b> <i>−63%</i></td></tr></tbody></table></div><figcaption>Percentages are changes from PEAR. <span class="nb">LIBERO-Plus</span> is averaged over variants.</figcaption></figure>
+
+  <h3 id="unseen">Robust to unseen changes<a class="hash" href="#unseen" aria-label="Link to this part">#</a></h3>
+  <p>On <span class="nb">LIBERO-Plus</span>, <span class="nb">PEAR-Go</span> leads under all seven types of change, by up to 7.0&nbsp;points when the arm starts in a new pose. On <span class="nb">LIBERO-PRO</span>, its lead comes from tasks with a new goal. The other three differences are within one standard error.</p>
+  <figure class="tab change"><div class="scroll"><table><thead><tr><th>Benchmark</th><th>Change</th><th class="q"></th><th class="n">PEAR</th><th class="n">PEAR-Go</th><th class="d">Difference</th></tr></thead><tbody><tr><th rowspan="4" scope="rowgroup">LIBERO-PRO</th><td>Task</td><td class="q">A different goal in the same scene</td><td class="n">56.5</td><td class="n">63.0</td><td class="d"><span class="bar"><i style="--v:0.943"></i></span><b>+6.6</b> <small>± 1.1</small></td></tr><tr><td>Object</td><td class="q">Different object appearances</td><td class="n">59.8</td><td class="n">59.7</td><td class="d"><span class="bar"><i class=neg style="--v:0.014"></i></span><b>−0.1</b> <small>± 0.9</small></td></tr><tr><td>Position</td><td class="q">Two objects exchange their initial positions</td><td class="n">56.8</td><td class="n">56.7</td><td class="d"><span class="bar"><i class=neg style="--v:0.014"></i></span><b>−0.1</b> <small>± 1.1</small></td></tr><tr><td>Instruction</td><td class="q">A paraphrased instruction</td><td class="n">74.2</td><td class="n">73.7</td><td class="d"><span class="bar"><i class=neg style="--v:0.071"></i></span><b>−0.5</b> <small>± 0.8</small></td></tr></tbody><tbody><tr><th rowspan="7" scope="rowgroup">LIBERO-Plus</th><td>Robot</td><td class="q">Initial pose of the arm</td><td class="n">35.9</td><td class="n">42.9</td><td class="d"><span class="bar"><i style="--v:1.000"></i></span><b>+7.0</b> <small>± 1.3</small></td></tr><tr><td>Light</td><td class="q">Intensity, direction, color, and shadows</td><td class="n">66.1</td><td class="n">71.5</td><td class="d"><span class="bar"><i style="--v:0.757"></i></span><b>+5.3</b> <small>± 1.2</small></td></tr><tr><td>Noise</td><td class="q">Photometric distortion and image degradation</td><td class="n">58.1</td><td class="n">63.0</td><td class="d"><span class="bar"><i style="--v:0.700"></i></span><b>+4.9</b> <small>± 1.2</small></td></tr><tr><td>Background</td><td class="q">Textures of the scene and its surfaces</td><td class="n">68.7</td><td class="n">73.2</td><td class="d"><span class="bar"><i style="--v:0.657"></i></span><b>+4.6</b> <small>± 1.2</small></td></tr><tr><td>Instruction</td><td class="q">A rewritten instruction</td><td class="n">67.1</td><td class="n">70.3</td><td class="d"><span class="bar"><i style="--v:0.457"></i></span><b>+3.2</b> <small>± 1.0</small></td></tr><tr><td>Camera</td><td class="q">Position, orientation, and field of view</td><td class="n">67.0</td><td class="n">69.8</td><td class="d"><span class="bar"><i style="--v:0.400"></i></span><b>+2.8</b> <small>± 1.1</small></td></tr><tr><td>Layout</td><td class="q">Added objects and a displaced target object</td><td class="n">66.1</td><td class="n">67.2</td><td class="d"><span class="bar"><i style="--v:0.157"></i></span><b>+1.1</b> <small>± 1.0</small></td></tr></tbody></table></div><figcaption>Success in %. The difference is <span class="nb">PEAR-Go</span> minus PEAR in points, with one standard error over paired episodes.</figcaption></figure>
+
+  <h3 id="robolab">Transfer to another simulator<a class="hash" href="#robolab" aria-label="Link to this part">#</a></h3>
+  <p><span class="nb">RoboLab-120</span> has new objects and scenes in a different simulator, and neither model was trained on it. <span class="nb">PEAR-Go</span> succeeds in 26.8% of the episodes, and PEAR in 20.4%. PEAR often reasons until it runs out of tokens. About 75% of its episodes end at the limit of 256k&nbsp;tokens, compared with 2% for <span class="nb">PEAR-Go</span>.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig7-robolab.webp" width="2922" height="788" alt="Bar charts of success on RoboLab-120 overall, by difficulty and by skill, and of generated tokens per episode, for the base model, PEAR and PEAR-Go." loading="lazy"></button></div>
+  <figcaption><span class="nb">RoboLab-120</span> with 1,200 episodes. The gray numbers count the tasks, and a task can need more than one skill.</figcaption>
+</figure>
+
+  <h3 id="training">Atomic tasks first, then full tasks<a class="hash" href="#training" aria-label="Link to this part">#</a></h3>
+  <p>Training starts with atomic tasks, continues with full tasks from three suites, and adds the long tasks last. When the full tasks begin, <span class="nb">PEAR-Go</span> already succeeds in 32.5% of its rollouts, and 15&nbsp;steps later in 63.9%. With the same compute, PEAR’s recipe ends at 17.9%, and <span class="nb">PEAR-Go</span> at 75.6%.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig2-training.webp" width="2641" height="616" alt="Success over about 390 training steps in three stages, from 9.4 to 70.2 percent on atomic tasks, 32.5 to 80.1 on three suites, and 69.5 to 75.6 with LIBERO-Long." loading="lazy"></button></div>
+  <figcaption>Success of the training rollouts with equal weight for every task, at each step (pale) and averaged over 5&nbsp;steps (bold). Hours are approximate B200 GPU-hours.</figcaption>
+</figure>
+  <div class="pair">
+    <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig6-same-compute.webp" width="1402" height="862" alt="Success over training time on 16 B200 GPUs. PEAR-Go ends at 75.6 percent, PEAR’s recipe at 17.9 percent." loading="lazy"></button></div>
+  <figcaption>Both runs start from the base model on 16&nbsp;B200s. PEAR’s recipe is still improving at the end, so it can learn but needs more compute.</figcaption>
+</figure>
+    <figure class="tab small flat"><div class="scroll"><table><thead><tr><th></th><th>Stage 1</th><th>Stage 2</th><th>Stage 3</th></tr></thead><tbody><tr><th scope="row">Tasks</th><td>Atomic</td><td>Full</td><td>Full</td></tr><tr><th scope="row">Suites</th><td>All four</td><td>Spatial, Object, Goal</td><td>All four</td></tr><tr><th scope="row">Start states</th><td>12,492</td><td>1,500</td><td>2,000</td></tr><tr><th scope="row">Token limit</th><td>32k</td><td>48k</td><td>64k</td></tr><tr><th scope="row">Training steps</th><td>195</td><td>93</td><td>105</td></tr><tr><th scope="row">B200 GPU-hours</th><td>768</td><td>768</td><td>1,536</td></tr></tbody></table></div><figcaption>Each stage starts from the weights of the one before. Rollouts that reach the token limit count as failures.</figcaption></figure>
+  </div>
+
+  <h3 id="reward">Shorter rollouts, the same success<a class="hash" href="#reward" aria-label="Link to this part">#</a></h3>
+  <p>We trained on atomic tasks twice, once with each reward. After 32&nbsp;steps with the binary reward, a rollout takes 43.2k&nbsp;tokens and a training step takes 87&nbsp;minutes. With TAR, they take 14.7k&nbsp;tokens and 18&nbsp;minutes. The success rates stay close, at 22.0% and 23.0%.</p>
+  <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig4-tar-training.webp" width="2933" height="733" alt="Three panels over 32 training steps: rollout length, time per step and success rate, with TAR and with the original reward." loading="lazy"></button></div>
+  <figcaption>The first 32&nbsp;steps of atomic-task training on 16&nbsp;B200s, with the original binary reward and with TAR. The runs differ only in the reward and the token limit per rollout. In (c), dots are single steps and lines are averages over 5&nbsp;steps.</figcaption>
+</figure>
+
+  <div class="split">
+    <div>
+      <h3 id="latency">Six to eleven times faster to act<a class="hash" href="#latency" aria-label="Link to this part">#</a></h3>
+      <p>The robot waits while the model reasons, so every token delays the next motion. On LIBERO, <span class="nb">PEAR-Go</span> takes 6.3&nbsp;seconds per action on average, and PEAR 37.6. On RoboLab, the gap widens to 4.8 against 54.6&nbsp;seconds.</p>
+      <p class="cap">Latency is computed from the generated tokens at 11.3&nbsp;ms per token on one B200. Prompt processing and robot motion are not included.</p>
+    </div>
+    <figure>
+  <div class="scroll"><button type="button" class="zoom" aria-label="Enlarge the figure"><img src="assets/figures/fig8-latency.webp" width="1395" height="717" alt="Average latency per action on four benchmarks. PEAR-Go needs 4.8 to 6.6 seconds, PEAR 37.6 to 54.6." loading="lazy"></button></div>
+  
+</figure>
+  </div>
+
+  <figure class="race">
+    <div class="bar-head"><b>The wait before each action, in real time</b><output>37.8 s</output><button type="button" class="again">Replay</button></div>
+    <div class="lane us"><span>PEAR-Go</span><div data-seconds="6.3"><i style="left:0.00%;width:16.67%">1</i><i style="left:16.67%;width:16.67%">2</i><i style="left:33.34%;width:16.67%">3</i><i style="left:50.00%;width:16.67%">4</i><i style="left:66.67%;width:16.67%">5</i><i style="left:83.33%;width:16.67%">6</i></div><span>6 actions</span></div>
+    <div class="lane"><span>PEAR</span><div data-seconds="37.6"><i style="left:0.00%;width:99.47%">1</i></div><span>1 action</span></div>
+    <figcaption>Average time per action on LIBERO. Each block is one action that the model has finished reasoning about.</figcaption>
+  </figure>
+
+
+  <h3 id="context">A shorter context at comparable success<a class="hash" href="#context" aria-label="Link to this part">#</a></h3>
+  <p>On LIBERO, old reasoning and images take up more than 90% of PEAR’s context. Dropping all of them nearly halves its success, from 73.4% to 38.1%. Keeping the first turn brings it back to 65.1%, and ACD to 73.0%. For <span class="nb">PEAR-Go</span>, ACD cuts the context by 42 to 69%.</p>
+  <div class="pair">
+    <figure class="tab small"><div class="scroll"><table><thead><tr><th rowspan="2">Benchmark</th><th rowspan="2">Model</th><th colspan="2" class="g">Context per turn</th><th colspan="2" class="g">Success (%)</th></tr><tr><th class="n">Full</th><th class="n">ACD</th><th class="n">Full</th><th class="n">ACD</th></tr></thead><tbody><tr><th rowspan="2" scope="rowgroup">LIBERO</th><td>PEAR</td><td class="n">44.9k</td><td class="n"><b>26.9k</b> <i>−40%</i></td><td class="n">73.4</td><td class="n">73.0</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">18.5k</td><td class="n"><b>10.8k</b> <i>−42%</i></td><td class="n">76.5</td><td class="n">76.2</td></tr></tbody><tbody><tr><th rowspan="2" scope="rowgroup">LIBERO-PRO</th><td>PEAR</td><td class="n">51.9k</td><td class="n"><b>28.4k</b> <i>−45%</i></td><td class="n">61.8</td><td class="n">60.3</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">19.9k</td><td class="n"><b>11.3k</b> <i>−43%</i></td><td class="n">63.3</td><td class="n">60.9</td></tr></tbody><tbody><tr><th rowspan="2" scope="rowgroup">LIBERO-Plus</th><td>PEAR</td><td class="n">53.0k</td><td class="n"><b>29.0k</b> <i>−45%</i></td><td class="n">60.7</td><td class="n">60.3</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">19.7k</td><td class="n"><b>11.2k</b> <i>−43%</i></td><td class="n">64.8</td><td class="n">64.1</td></tr></tbody><tbody><tr><th rowspan="2" scope="rowgroup">RoboLab</th><td>PEAR</td><td class="n">106.0k</td><td class="n"><b>36.8k</b> <i>−65%</i></td><td class="n">20.4</td><td class="n">21.8</td></tr><tr class=ours><td>PEAR-Go</td><td class="n">72.1k</td><td class="n"><b>22.3k</b> <i>−69%</i></td><td class="n">26.8</td><td class="n">24.9</td></tr></tbody></table></div><figcaption>ACD on four benchmarks: context tokens per turn and success, with the full history and with ACD.</figcaption></figure>
+    <figure class="tab small flat"><div class="scroll"><table><thead><tr><th>Turns kept</th><th class="n">Success (%)</th><th class="n">Context</th><th class="n">Recomputed</th></tr></thead><tbody><tr><td>None</td><td class="n">38.1</td><td class="n">2.9k</td><td class="n">1.1k</td></tr><tr><td>First turn</td><td class="n">65.1</td><td class="n">6.6k</td><td class="n">1.1k</td></tr><tr><td>First and last turn</td><td class="n">70.2</td><td class="n">10.1k</td><td class="n">4.7k</td></tr><tr><td>First and last 4 turns</td><td class="n">72.4</td><td class="n">19.5k</td><td class="n">13.7k</td></tr><tr><td>ACD without gripper turn</td><td class="n">71.2</td><td class="n">24.7k</td><td class="n">3.3k</td></tr><tr class=ours><td>ACD</td><td class="n">73.0</td><td class="n">26.9k</td><td class="n">3.8k</td></tr><tr><td>All turns</td><td class="n">73.4</td><td class="n">44.9k</td><td class="n">3.9k</td></tr></tbody></table></div><figcaption>PEAR on LIBERO, with the reasoning and images of only some earlier turns. Context and recomputed tokens are per turn. Recomputed tokens are missing from the prefix cache. The gripper turn is the turn of the last gripper action.</figcaption></figure>
+  </div>
+</section>
+
+<section id="start">
+  <h2>Get started<a class="hash" href="#start" aria-label="Link to this part">#</a></h2>
+  <p>The model, the atomic tasks and the code are available. These commands evaluate the released model on 40 episodes, one for each LIBERO task. Two B200 GPUs are enough.</p>
+  <div class="code"><pre><code>git clone https://github.com/czg1225/PEAR-Go.git
+cd PEAR-Go
+export WORK_DIR=/path/to/work_dir
+
+BASE_MODEL=0 bash scripts/install.sh pear_go      # everything but the base model
+bash scripts/install.sh pear_go_model             # the released model
+
+bash examples/pear_go/eval.sh libero $WORK_DIR/models/PEAR-Go-27B-LIBERO --episodes 40</code></pre><button type="button" class="copy">Copy</button></div>
+  <ul class="release">
+    <li><a href="https://huggingface.co/Zigeng/PEAR-Go-27B-LIBERO"><span class="icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5 14 4.8v6.4L8 14.5 2 11.2V4.8zM2 4.8l6 3.3 6-3.3M8 8.1v6.4"/></svg></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg><b>PEAR-Go-27B-LIBERO</b><p>The model, trained from <span class="nb">Qwen3.8-27B</span> with reinforcement learning alone.</p><small>Hugging Face · Apache-2.0</small></a></li>
+    <li><a href="https://huggingface.co/datasets/Zigeng/LIBERO-Atomic"><span class="icon"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg><b>LIBERO-Atomic</b><p>12,492 short tasks, each with a start state, an instruction and a success check.</p><small>Hugging Face · CC BY 4.0</small></a></li>
+    <li><a href="https://github.com/czg1225/PEAR-Go"><span class="icon"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 4.5 1.5 8 5 11.5M11 4.5 14.5 8 11 11.5M9.2 3 6.8 13"/></svg></span><svg class="go" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 11.5l7-7M6 4.5h5.5V10"/></svg><b>PEAR-Go</b><p>Scripts to install, train each stage and run each benchmark.</p><small>GitHub · Apache-2.0</small></a></li>
+  </ul>
+</section>
+
+<section id="cite">
+  <h2>Citation<a class="hash" href="#cite" aria-label="Link to this part">#</a></h2>
+  <div class="code"><pre><code>@article{chen2026peargo,
+  title={PEAR-Go: Learning to Use Robots Efficiently},
+  author={Chen, Zigeng and Tan, Zhenxiong and Yu, Ruonan and Wang, Xinchao},
+  journal={arXiv preprint},
+  year={2026},
+  url={https://github.com/czg1225/PEAR-Go}
+}</code></pre><button type="button" class="copy">Copy</button></div>
+</section>
+
+<footer><a href="#top" aria-label="Back to the top"><img src="assets/logo-light.svg" alt="PEAR-Go" width="520" height="112"></a><p><span class="nb">PEAR-Go</span> builds on <a href="https://github.com/mit-han-lab/pear">PEAR</a>, <a href="https://github.com/volcengine/verl">veRL</a>, <a href="https://github.com/vllm-project/vllm">vLLM</a> and <a href="https://github.com/ray-project/ray">Ray</a>, and starts from <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen3.8-27B</a>. It is not an official PEAR release.</p></footer>
+</main>
+
+<dialog aria-label="Enlarged figure"><img alt=""><p></p></dialog>
+<script src="main.js"></script>
+</body>
+</html>
