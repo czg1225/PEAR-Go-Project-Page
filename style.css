@@ -46,8 +46,6 @@ h1{font-size:38px;line-height:1.15;letter-spacing:-.029em}
 .links>*{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 12px;border-radius:8px;text-decoration:none;color:#fff;background:var(--ink)}
 .links a:hover{background:var(--teal)}
 .links svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round}
-.links .soon{background:none;box-shadow:inset 0 0 0 1px #ced7da;color:var(--soft)}
-.links small{font-size:13px;font-weight:400}
 .film{position:relative;margin-top:24px}
 .film canvas{position:absolute;inset:0;width:100%;height:100%;filter:blur(42px) saturate(1.5);opacity:.42;transform:translateY(16px)}
 #film{position:relative;width:100%;aspect-ratio:16/9;background:#030706;border-radius:12px;box-shadow:0 0 0 1px rgba(16,24,29,.08)}

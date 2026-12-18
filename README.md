@@ -11,4 +11,4 @@ The source of https://czg1225.github.io/PEAR-Go-Project-Page/, a static page wit
 
 To preview it, run `python3 -m http.server 8000` here and open http://localhost:8000.
 
-Code and paper: https://github.com/czg1225/PEAR-Go
+Paper: https://arxiv.org/abs/2612.29072. Code: https://github.com/czg1225/PEAR-Go
