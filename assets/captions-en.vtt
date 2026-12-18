@@ -1,0 +1,98 @@
+WEBVTT
+
+00:00.345 --> 00:01.940
+We introduce PEAR-Go,
+
+00:01.948 --> 00:05.172
+a more efficient way to train AI
+to control robots.
+
+00:05.315 --> 00:08.001
+Say you ask a robot
+to put a mug on a plate.
+
+00:08.060 --> 00:10.086
+Just lifting the mug scores zero.
+
+00:10.094 --> 00:12.013
+So does missing it entirely.
+
+00:12.040 --> 00:14.015
+How can the model learn from that?
+
+00:14.025 --> 00:15.714
+At its first training step,
+
+00:15.722 --> 00:19.030
+PEAR discarded 88% of all attempt groups.
+
+00:19.335 --> 00:22.911
+PEAR-Go saves simulator states
+from human demonstrations.
+
+00:22.980 --> 00:26.621
+We restore these states
+without copying the expert's actions.
+
+00:26.755 --> 00:30.758
+From the very first step,
+we train on all atomic tasks together.
+
+00:30.950 --> 00:33.002
+Each episode has its own goal.
+
+00:33.010 --> 00:35.173
+Only success earns a reward.
+
+00:35.515 --> 00:39.427
+The share of useful attempts
+jumps from 12% to 40%.
+
+00:39.735 --> 00:41.966
+But long and short chains of reasoning
+
+00:41.974 --> 00:44.443
+still earn the same reward for success.
+
+00:44.695 --> 00:48.528
+So PEAR-Go gives the model
+a thinking allowance on every turn.
+
+00:48.785 --> 00:53.139
+Only tokens beyond that allowance
+reduce the reward for success.
+
+00:53.275 --> 00:55.583
+A quick retry costs nothing extra.
+
+00:55.945 --> 00:59.452
+At inference time, each gripper action
+marks a boundary.
+
+00:59.695 --> 01:02.583
+PEAR-Go drops old images and reasoning,
+
+01:02.591 --> 01:04.284
+but keeps the initial plan,
+
+01:04.292 --> 01:06.761
+every action, and every robot state.
+
+01:06.985 --> 01:10.325
+That cuts context by 42% on LIBERO.
+
+01:10.775 --> 01:14.391
+Training costs fall by over 80%
+compared with PEAR.
+
+01:14.775 --> 01:17.471
+On LIBERO, PEAR-Go succeeds more often
+
+01:17.479 --> 01:20.617
+while generating 78% fewer tokens.
+
+01:21.115 --> 01:23.687
+On RoboLab, it handles new scenes better,
+
+01:23.695 --> 01:25.556
+with no extra training.

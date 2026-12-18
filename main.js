@@ -88,7 +88,24 @@ setInterval(() => {
 // everything below only moves, so it stays in its final state for visitors who prefer no motion
 if (!still) {
   document.documentElement.classList.add("js");
+  // the explainer plays without sound and with English captions, until the visitor asks for its narration
+  const sound = $(".sound");
+  film.muted = true;
+  film.loop = true;
   film.play().catch(() => {});
+  sound.addEventListener("click", () => {
+    film.currentTime = 0;
+    film.muted = false;
+    film.play().catch(() => {});
+  });
+  film.addEventListener("volumechange", () => {
+    film.loop = film.muted;
+    sound.hidden = !film.muted;
+  });
+  film.addEventListener("ended", () => {
+    film.muted = true;
+    film.play().catch(() => {});
+  });
 
   const whenSeen = (element, share, run) => new IntersectionObserver((entries, observer) => {
     if (!entries.at(-1).isIntersecting) return;
